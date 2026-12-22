@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 
 <title>ASCII Motion</title>
 
@@ -19,12 +19,20 @@ html, body {
     height: 100%;
     background: #000;
     overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    color: white;
 }
 
 #screen {
-    width: 100vw;
-    height: 100vh;
-    height: 100svh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
     background: #000;
     overflow: hidden;
 }
@@ -39,16 +47,213 @@ video {
     display: none;
 }
 
-#loading {
+/* ==================================
+   LANDSCAPE INSTRUCTION
+================================== */
+
+#rotatePrompt {
     position: fixed;
     inset: 0;
+    z-index: 10;
     background: #000;
-    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+}
+
+.prompt-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    max-width: 420px;
+}
+
+.prompt-title {
+    font-size: clamp(22px, 6vw, 34px);
+    font-weight: 700;
+    letter-spacing: 5px;
+}
+
+.prompt-description {
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.8;
+    letter-spacing: 2px;
+    max-width: 300px;
+}
+
+.rotate-icon {
+    width: 100px;
+    height: 130px;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 12px Arial, sans-serif;
+}
+
+.phone {
+    width: 53px;
+    height: 96px;
+    border: 3px solid white;
+    border-radius: 9px;
+    position: relative;
+    animation: rotatePhone 2.5s ease-in-out infinite;
+    box-shadow: 0 0 18px rgba(255,255,255,0.15);
+}
+
+.phone::before {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 3px;
+    background: white;
+    border-radius: 5px;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.phone::after {
+    content: "";
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border: 1px solid white;
+    border-radius: 50%;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+@keyframes rotatePhone {
+    0%, 15% {
+        transform: rotate(0deg);
+    }
+
+    65%, 85% {
+        transform: rotate(90deg);
+    }
+
+    100% {
+        transform: rotate(90deg);
+    }
+}
+
+.rotate-arrow {
+    font-size: 25px;
+    letter-spacing: 5px;
+    color: #fff;
+    animation: arrowPulse 1.5s infinite;
+}
+
+@keyframes arrowPulse {
+    0%, 100% {
+        opacity: 0.3;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+.prompt-footer {
+    font-size: 10px;
+    color: #666;
+    letter-spacing: 3px;
+    margin-top: 8px;
+}
+
+/* ==================================
+   LOADING
+================================== */
+
+#loading {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
     letter-spacing: 4px;
+    text-align: center;
+    padding: 20px;
+}
+
+#loading.visible {
+    display: flex;
+}
+
+/* ==================================
+   MANUAL PLAYBACK FALLBACK
+================================== */
+
+#tapToPlay {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(0,0,0,0.96);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+    padding: 25px;
+}
+
+#tapToPlay.visible {
+    display: flex;
+}
+
+#playButton {
+    background: white;
+    color: black;
+    border: none;
+    padding: 16px 35px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+#playButton:active {
+    opacity: 0.7;
+}
+
+/* ==================================
+   RESPONSIVE
+================================== */
+
+@media (max-height: 420px) {
+    .prompt-content {
+        gap: 10px;
+    }
+
+    .rotate-icon {
+        height: 75px;
+    }
+
+    .phone {
+        transform-origin: center;
+    }
+
+    .prompt-title {
+        font-size: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .phone,
+    .rotate-arrow {
+        animation: none;
+    }
 }
 </style>
 </head>
@@ -59,9 +264,58 @@ video {
     <canvas id="canvas"></canvas>
 </div>
 
-<div id="loading">LOADING...</div>
+<!-- Portrait mode instruction -->
+<div id="rotatePrompt">
+    <div class="prompt-content">
 
-<video id="video" muted loop playsinline preload="auto">
+        <div class="prompt-title">
+            ROTATE YOUR PHONE
+        </div>
+
+        <div class="rotate-icon">
+            <div class="phone"></div>
+        </div>
+
+        <div class="rotate-arrow">
+            ↻
+        </div>
+
+        <div class="prompt-description">
+            PLEASE TURN YOUR PHONE
+            HORIZONTALLY TO LANDSCAPE MODE
+            TO EXPERIENCE THE VIDEO.
+        </div>
+
+        <div class="prompt-footer">
+            LANDSCAPE MODE REQUIRED
+        </div>
+
+    </div>
+</div>
+
+<!-- Loading -->
+<div id="loading">
+    LOADING VIDEO...
+</div>
+
+<!-- Manual playback fallback -->
+<div id="tapToPlay">
+    <div class="prompt-title">READY</div>
+    <div class="prompt-description">
+        TAP BELOW TO START THE EXPERIENCE
+    </div>
+    <button id="playButton">PLAY VIDEO</button>
+</div>
+
+<!-- Video -->
+<video
+    id="video"
+    muted
+    loop
+    playsinline
+    webkit-playsinline
+    preload="auto"
+>
     <source src="./intro.mp4" type="video/mp4">
 </video>
 
@@ -72,105 +326,333 @@ video {
 // ======================================
 
 const SETTINGS = {
-    columns: 450,
-    fontSize: 3,
+
+    // Adaptive ASCII resolution
+    mobileColumns: 180,
+    tabletColumns: 240,
+    desktopColumns: 320,
+
+    // Animation
     zoomDuration: 3000,
     startZoom: 0.15,
     endZoom: 1,
-    fps: 30,
+
+    // Rendering
+    fps: 24,
+    maxDPR: 1.5,
+
     characters: " .,:;ilI1tfLCG08@MW#%&",
+
     color: "#ffffff"
 };
+
 
 // ======================================
 // ELEMENTS
 // ======================================
 
 const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
+const ctx = canvas.getContext("2d", {
+    alpha: false
+});
 
 const video = document.getElementById("video");
+
 const loading = document.getElementById("loading");
 
+const rotatePrompt =
+    document.getElementById("rotatePrompt");
+
+const tapToPlay =
+    document.getElementById("tapToPlay");
+
+const playButton =
+    document.getElementById("playButton");
+
 const buffer = document.createElement("canvas");
+
 const bctx = buffer.getContext("2d", {
     willReadFrequently: true
 });
+
 
 // ======================================
 // VARIABLES
 // ======================================
 
+let columns = SETTINGS.mobileColumns;
 let rows = 100;
+
 let started = false;
-let startTime = null;
+let rendering = false;
+let initializing = false;
+
 let lastFrame = 0;
+let zoomElapsed = 0;
+
+let cellWidth = 0;
+let cellHeight = 0;
+
+let canvasWidth = 0;
+let canvasHeight = 0;
+
 
 // ======================================
-// CANVAS SIZE
+// ORIENTATION DETECTION
+// ======================================
+
+function isLandscape() {
+
+    return window.innerWidth > window.innerHeight;
+
+}
+
+
+// ======================================
+// RESPONSIVE CANVAS
 // ======================================
 
 function resize() {
 
-    const rect = canvas.getBoundingClientRect();
+    const width = window.innerWidth;
+    const height = window.innerHeight;
 
     const dpr = Math.min(
         window.devicePixelRatio || 1,
-        2
+        SETTINGS.maxDPR
     );
 
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    canvasWidth = width;
+    canvasHeight = height;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
 
-    const aspect = rect.width / rect.height;
-
-    rows = Math.ceil(
-        SETTINGS.columns / aspect
+    ctx.setTransform(
+        dpr, 0, 0, dpr, 0, 0
     );
 
-    buffer.width = SETTINGS.columns;
+    // Adaptive resolution
+    if (width < 600) {
+
+        columns = SETTINGS.mobileColumns;
+
+    } else if (width < 1100) {
+
+        columns = SETTINGS.tabletColumns;
+
+    } else {
+
+        columns = SETTINGS.desktopColumns;
+
+    }
+
+    const aspect = width / height;
+
+    rows = Math.ceil(columns / aspect);
+
+    buffer.width = columns;
     buffer.height = rows;
+
+    cellWidth = width / columns;
+    cellHeight = height / rows;
+
 }
 
-window.addEventListener("resize", resize);
+window.addEventListener("resize", () => {
+
+    resize();
+    checkOrientation();
+
+});
+
+window.addEventListener("orientationchange", () => {
+
+    setTimeout(() => {
+
+        resize();
+        checkOrientation();
+
+    }, 200);
+
+});
+
 resize();
+
 
 // ======================================
 // VIDEO INITIALIZATION
 // ======================================
 
-async function initialize() {
+async function initializeVideo() {
+
+    if (!isLandscape()) {
+        return;
+    }
+
+    if (video.readyState < 2) {
+
+        loading.classList.add("visible");
+
+        return;
+
+    }
+
+    if (initializing || started) {
+        return;
+    }
+
+    initializing = true;
+
+    loading.classList.add("visible");
 
     try {
 
         await video.play();
 
-        loading.style.display = "none";
+        // Check orientation again after playback request
+        if (!isLandscape()) {
 
-        if (!started) {
-            started = true;
-            requestAnimationFrame(draw);
+            video.pause();
+
+            initializing = false;
+
+            return;
+
         }
+
+        started = true;
+
+        rendering = true;
+
+        lastFrame = 0;
+
+        loading.classList.remove("visible");
+
+        rotatePrompt.style.display = "none";
+
+        tapToPlay.classList.remove("visible");
+
+        requestAnimationFrame(draw);
 
     } catch (error) {
 
-        loading.textContent = "VIDEO PLAYBACK ERROR";
-        console.error(error);
+        console.warn("Autoplay unavailable:", error);
+
+        loading.classList.remove("visible");
+
+        tapToPlay.classList.add("visible");
 
     }
+
+    initializing = false;
+
 }
 
-video.addEventListener("loadeddata", initialize);
 
-video.addEventListener("error", () => {
-    loading.textContent = "VIDEO NOT FOUND - CHECK intro.mp4";
+// ======================================
+// ORIENTATION CONTROL
+// ======================================
+
+function checkOrientation() {
+
+    if (isLandscape()) {
+
+        rotatePrompt.style.display = "none";
+
+        if (video.readyState >= 2) {
+
+            initializeVideo();
+
+        } else {
+
+            loading.classList.add("visible");
+
+        }
+
+    } else {
+
+        // Stop video in portrait mode
+        rendering = false;
+
+        started = false;
+
+        video.pause();
+
+        loading.classList.remove("visible");
+
+        tapToPlay.classList.remove("visible");
+
+        rotatePrompt.style.display = "flex";
+
+    }
+
+}
+
+
+// ======================================
+// VIDEO EVENTS
+// ======================================
+
+video.addEventListener("loadeddata", () => {
+
+    checkOrientation();
+
 });
 
-if (video.readyState >= 2) {
-    initialize();
-}
+video.addEventListener("canplay", () => {
+
+    checkOrientation();
+
+});
+
+video.addEventListener("error", () => {
+
+    loading.textContent =
+        "VIDEO NOT FOUND - CHECK intro.mp4";
+
+    loading.classList.add("visible");
+
+    console.error(
+        "Could not load intro.mp4"
+    );
+
+});
+
+playButton.addEventListener("click", () => {
+
+    if (isLandscape()) {
+
+        initializeVideo();
+
+    }
+
+});
+
+
+// ======================================
+// VIDEO RESIZE / VISIBILITY
+// ======================================
+
+document.addEventListener(
+    "visibilitychange",
+    () => {
+
+        if (document.hidden) {
+
+            rendering = false;
+
+            video.pause();
+
+        } else {
+
+            checkOrientation();
+
+        }
+
+    }
+);
+
 
 // ======================================
 // ASCII RENDERING
@@ -178,76 +660,153 @@ if (video.readyState >= 2) {
 
 function draw(timestamp) {
 
+    if (!rendering) {
+        return;
+    }
+
     requestAnimationFrame(draw);
 
-    if (!started || video.readyState < 2) return;
+    if (!started || video.readyState < 2) {
+        return;
+    }
 
-    if (timestamp - lastFrame < 1000 / SETTINGS.fps) return;
+    // FPS limit
+    if (
+        timestamp - lastFrame <
+        1000 / SETTINGS.fps
+    ) {
+        return;
+    }
+
+    const delta = lastFrame
+        ? Math.min(timestamp - lastFrame, 100)
+        : 0;
 
     lastFrame = timestamp;
 
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    // Sample video
+    bctx.fillStyle = "#000";
 
-    if (startTime === null) {
-        startTime = timestamp;
+    bctx.fillRect(
+        0, 0, columns, rows
+    );
+
+    // Maintain original video proportions
+    const videoAspect =
+        video.videoWidth / video.videoHeight;
+
+    const bufferAspect = columns / rows;
+
+    let drawWidth = columns;
+    let drawHeight = rows;
+
+    if (videoAspect > bufferAspect) {
+
+        drawHeight = columns / videoAspect;
+
+    } else {
+
+        drawWidth = rows * videoAspect;
+
     }
 
-    // Sample video
+    const offsetX = (columns - drawWidth) / 2;
+    const offsetY = (rows - drawHeight) / 2;
+
     bctx.drawImage(
         video,
-        0,
-        0,
-        SETTINGS.columns,
-        rows
+        offsetX,
+        offsetY,
+        drawWidth,
+        drawHeight
     );
 
     const pixels = bctx.getImageData(
         0,
         0,
-        SETTINGS.columns,
+        columns,
         rows
     ).data;
 
-    ctx.clearRect(0, 0, width, height);
+    // Clear screen
+    ctx.fillStyle = "#000";
 
-    // Zoom animation
+    ctx.fillRect(
+        0,
+        0,
+        canvasWidth,
+        canvasHeight
+    );
+
+    // ==================================
+    // ZOOM ANIMATION
+    // ==================================
+
+    zoomElapsed += delta;
+
     const progress = Math.min(
-        (timestamp - startTime) / SETTINGS.zoomDuration,
+        zoomElapsed / SETTINGS.zoomDuration,
         1
     );
 
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased =
+        1 - Math.pow(1 - progress, 3);
 
     const zoom =
         SETTINGS.startZoom +
-        (SETTINGS.endZoom - SETTINGS.startZoom) * eased;
+        (SETTINGS.endZoom - SETTINGS.startZoom) *
+        eased;
 
-    // Character positions
-    const cellWidth = width / SETTINGS.columns;
-    const cellHeight = height / rows;
+    // ==================================
+    // CHARACTER SETTINGS
+    // ==================================
+
+    const fontSize = Math.max(
+        2,
+        Math.min(cellWidth, cellHeight) * 0.85
+    );
 
     ctx.save();
 
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-width / 2, -height / 2);
+    ctx.translate(
+        canvasWidth / 2,
+        canvasHeight / 2
+    );
 
-    // VERY SMALL CHARACTERS
+    ctx.scale(zoom, zoom);
+
+    ctx.translate(
+        -canvasWidth / 2,
+        -canvasHeight / 2
+    );
+
     ctx.fillStyle = SETTINGS.color;
-    ctx.font = `${SETTINGS.fontSize}px monospace`;
+
+    ctx.font = `${fontSize}px monospace`;
+
     ctx.textAlign = "center";
+
     ctx.textBaseline = "middle";
 
-    // Convert pixels into tiny characters
+    // ==================================
+    // PIXEL TO ASCII
+    // ==================================
+
+    const characters = SETTINGS.characters;
+
+    const maxIndex = characters.length - 1;
+
     for (let y = 0; y < rows; y++) {
 
-        for (let x = 0; x < SETTINGS.columns; x++) {
+        for (let x = 0; x < columns; x++) {
 
-            const i = (y * SETTINGS.columns + x) * 4;
+            const i =
+                (y * columns + x) * 4;
 
             const r = pixels[i];
+
             const g = pixels[i + 1];
+
             const b = pixels[i + 2];
 
             const brightness =
@@ -256,31 +815,39 @@ function draw(timestamp) {
                 0.114 * b;
 
             const charIndex = Math.floor(
-                brightness / 255 *
-                (SETTINGS.characters.length - 1)
+                brightness / 255 * maxIndex
             );
 
             const character =
-                SETTINGS.characters[charIndex];
+                characters[charIndex];
 
-            if (character === " ") continue;
+            if (character === " ") {
+                continue;
+            }
 
             ctx.fillText(
                 character,
                 x * cellWidth + cellWidth / 2,
                 y * cellHeight + cellHeight / 2
             );
+
         }
+
     }
 
     ctx.restore();
+
 }
+
 
 // ======================================
 // START
 // ======================================
 
 video.load();
+
+// Initial orientation check
+checkOrientation();
 
 </script>
 
