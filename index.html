@@ -1,15 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>ASCII Experience</title>
+<title>ASCII Motion</title>
 
 <style>
-
 * {
     margin: 0;
     padding: 0;
@@ -18,147 +16,101 @@
 
 html, body {
     width: 100%;
-    min-height: 100%;
+    height: 100%;
     background: #000;
-    overflow-x: hidden;
+    overflow: hidden;
 }
 
-body {
-    font-family: monospace;
-}
-
-.hero {
-    width: 100%;
+#screen {
+    width: 100vw;
     height: 100vh;
     height: 100svh;
     background: #000;
     overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
 }
 
-#asciiCanvas {
+canvas {
     width: 100%;
     height: 100%;
     display: block;
 }
 
-#video {
+video {
     display: none;
 }
 
 #loading {
     position: fixed;
     inset: 0;
+    background: #000;
+    color: #fff;
     display: flex;
-    justify-content: center;
     align-items: center;
-    color: white;
-    background: black;
-    font-size: 12px;
+    justify-content: center;
+    font: 12px Arial, sans-serif;
     letter-spacing: 4px;
-    z-index: 10;
 }
-
 </style>
 </head>
 
 <body>
 
-<section class="hero">
+<div id="screen">
+    <canvas id="canvas"></canvas>
+</div>
 
-    <canvas id="asciiCanvas"></canvas>
+<div id="loading">LOADING...</div>
 
-</section>
-
-<div id="loading">INITIALIZING...</div>
-
-<!-- YOUR FIXED VIDEO -->
-<video
-    id="video"
-    muted
-    loop
-    playsinline
-    preload="auto"
->
+<video id="video" muted loop playsinline preload="auto">
     <source src="./intro.mp4" type="video/mp4">
 </video>
 
 <script>
 
-// =====================================
-// 1. ELEMENTS
-// =====================================
+// ======================================
+// SETTINGS
+// ======================================
 
-const canvas = document.getElementById("asciiCanvas");
+const SETTINGS = {
+    columns: 450,
+    fontSize: 3,
+    zoomDuration: 3000,
+    startZoom: 0.15,
+    endZoom: 1,
+    fps: 30,
+    characters: " .,:;ilI1tfLCG08@MW#%&",
+    color: "#ffffff"
+};
+
+// ======================================
+// ELEMENTS
+// ======================================
+
+const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 const video = document.getElementById("video");
-
 const loading = document.getElementById("loading");
 
 const buffer = document.createElement("canvas");
-
 const bctx = buffer.getContext("2d", {
     willReadFrequently: true
 });
 
+// ======================================
+// VARIABLES
+// ======================================
 
-// =====================================
-// 2. VISUAL SETTINGS
-// =====================================
-
-const SETTINGS = {
-
-    // Higher number = more characters
-    columns: 240,
-
-    // Smaller number = smaller characters
-    fontScale: 0.65,
-
-    // Character spacing
-    spacing: 1,
-
-    // Initial zoom
-    initialZoom: 0.12,
-
-    // Final zoom
-    finalZoom: 1,
-
-    // Zoom duration in milliseconds
-    zoomDuration: 3500,
-
-    // Rendering speed
-    fps: 30,
-
-    // Character appearance
-    color: "#ffffff",
-
-    // Character palette
-    characters: " .,:;ilI1tfLCG08@MW#%&"
-
-};
-
-
-// =====================================
-// 3. VARIABLES
-// =====================================
-
-let rows = 60;
-
-let animationStarted = false;
-
+let rows = 100;
+let started = false;
 let startTime = null;
-
 let lastFrame = 0;
 
+// ======================================
+// CANVAS SIZE
+// ======================================
 
-// =====================================
-// 4. RESPONSIVE CANVAS
-// =====================================
-
-function resizeCanvas() {
+function resize() {
 
     const rect = canvas.getBoundingClientRect();
 
@@ -168,34 +120,26 @@ function resizeCanvas() {
     );
 
     canvas.width = Math.round(rect.width * dpr);
-
     canvas.height = Math.round(rect.height * dpr);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const aspect = rect.width / rect.height;
 
-    rows = Math.max(
-        1,
-        Math.floor(
-            SETTINGS.columns / aspect * 0.85
-        )
+    rows = Math.ceil(
+        SETTINGS.columns / aspect
     );
 
     buffer.width = SETTINGS.columns;
-
     buffer.height = rows;
-
 }
 
-window.addEventListener("resize", resizeCanvas);
+window.addEventListener("resize", resize);
+resize();
 
-resizeCanvas();
-
-
-// =====================================
-// 5. START VIDEO
-// =====================================
+// ======================================
+// VIDEO INITIALIZATION
+// ======================================
 
 async function initialize() {
 
@@ -205,69 +149,51 @@ async function initialize() {
 
         loading.style.display = "none";
 
-        if (!animationStarted) {
-
-            animationStarted = true;
-
+        if (!started) {
+            started = true;
             requestAnimationFrame(draw);
-
         }
 
     } catch (error) {
 
-        loading.textContent =
-            "VIDEO COULD NOT START - CHECK VIDEO FILE";
-
+        loading.textContent = "VIDEO PLAYBACK ERROR";
         console.error(error);
 
     }
-
 }
 
 video.addEventListener("loadeddata", initialize);
 
 video.addEventListener("error", () => {
-
-    loading.textContent =
-        "VIDEO NOT FOUND - CHECK intro.mp4";
-
+    loading.textContent = "VIDEO NOT FOUND - CHECK intro.mp4";
 });
 
 if (video.readyState >= 2) {
-
     initialize();
-
 }
 
-
-// =====================================
-// 6. ASCII VIDEO ENGINE
-// =====================================
+// ======================================
+// ASCII RENDERING
+// ======================================
 
 function draw(timestamp) {
 
     requestAnimationFrame(draw);
 
-    if (!animationStarted || video.readyState < 2) {
-        return;
-    }
+    if (!started || video.readyState < 2) return;
 
-    if (
-        timestamp - lastFrame <
-        1000 / SETTINGS.fps
-    ) {
-        return;
-    }
+    if (timestamp - lastFrame < 1000 / SETTINGS.fps) return;
 
     lastFrame = timestamp;
 
     const width = canvas.clientWidth;
-
     const height = canvas.clientHeight;
 
+    if (startTime === null) {
+        startTime = timestamp;
+    }
 
-    // Draw video into sampling canvas
-
+    // Sample video
     bctx.drawImage(
         video,
         0,
@@ -276,7 +202,6 @@ function draw(timestamp) {
         rows
     );
 
-
     const pixels = bctx.getImageData(
         0,
         0,
@@ -284,136 +209,76 @@ function draw(timestamp) {
         rows
     ).data;
 
-
     ctx.clearRect(0, 0, width, height);
 
-
-    // =================================
-    // 7. CINEMATIC ZOOM
-    // =================================
-
-    if (startTime === null) {
-
-        startTime = timestamp;
-
-    }
-
-    const elapsed = timestamp - startTime;
-
+    // Zoom animation
     const progress = Math.min(
-        elapsed / SETTINGS.zoomDuration,
+        (timestamp - startTime) / SETTINGS.zoomDuration,
         1
     );
 
-    const smoothProgress =
-        1 - Math.pow(1 - progress, 4);
+    const eased = 1 - Math.pow(1 - progress, 3);
 
     const zoom =
-        SETTINGS.initialZoom +
-        (SETTINGS.finalZoom - SETTINGS.initialZoom) *
-        smoothProgress;
+        SETTINGS.startZoom +
+        (SETTINGS.endZoom - SETTINGS.startZoom) * eased;
 
-
-    // =================================
-    // 8. CHARACTER DIMENSIONS
-    // =================================
-
+    // Character positions
     const cellWidth = width / SETTINGS.columns;
-
     const cellHeight = height / rows;
 
     ctx.save();
 
     ctx.translate(width / 2, height / 2);
-
     ctx.scale(zoom, zoom);
-
     ctx.translate(-width / 2, -height / 2);
 
-
-    // =================================
-    // 9. TEXT STYLE
-    // =================================
-
+    // VERY SMALL CHARACTERS
     ctx.fillStyle = SETTINGS.color;
-
+    ctx.font = `${SETTINGS.fontSize}px monospace`;
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
 
-    ctx.font =
-        `${cellHeight * SETTINGS.fontScale}px monospace`;
-
-
-    // =================================
-    // 10. PIXEL TO CHARACTER CONVERSION
-    // =================================
-
+    // Convert pixels into tiny characters
     for (let y = 0; y < rows; y++) {
 
         for (let x = 0; x < SETTINGS.columns; x++) {
 
-            const index =
-                (y * SETTINGS.columns + x) * 4;
+            const i = (y * SETTINGS.columns + x) * 4;
 
-            const r = pixels[index];
-
-            const g = pixels[index + 1];
-
-            const b = pixels[index + 2];
-
-
-            // Brightness calculation
+            const r = pixels[i];
+            const g = pixels[i + 1];
+            const b = pixels[i + 2];
 
             const brightness =
                 0.299 * r +
                 0.587 * g +
                 0.114 * b;
 
-
-            // Select character
-
-            const characterIndex = Math.floor(
+            const charIndex = Math.floor(
                 brightness / 255 *
                 (SETTINGS.characters.length - 1)
             );
 
             const character =
-                SETTINGS.characters[characterIndex];
-
+                SETTINGS.characters[charIndex];
 
             if (character === " ") continue;
 
-
-            // Character position
-
-            const posX =
-                x * cellWidth +
-                cellWidth / 2;
-
-            const posY =
-                y * cellHeight +
-                cellHeight / 2;
-
-
             ctx.fillText(
                 character,
-                posX,
-                posY
+                x * cellWidth + cellWidth / 2,
+                y * cellHeight + cellHeight / 2
             );
-
         }
-
     }
 
     ctx.restore();
-
 }
 
-
-// =====================================
-// 11. INITIALIZATION CHECK
-// =====================================
+// ======================================
+// START
+// ======================================
 
 video.load();
 
