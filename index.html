@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Video Website</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: black;
+            overflow: hidden;
+        }
+
+        #canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #video {
+            display: none;
+        }
+
+        #message {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font: 14px Arial, sans-serif;
+            letter-spacing: 2px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <div id="message">LOADING VIDEO...</div>
+
+    <video id="video" muted loop playsinline preload="auto">
+        <source src="./intro.mp4" type="video/mp4">
+    </video>
+
+    <script>
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        const video = document.getElementById("video");
+        const message = document.getElementById("message");
+
+        const buffer = document.createElement("canvas");
+        const bctx = buffer.getContext("2d", {
+            willReadFrequently: true
+        });
+
+        const chars = " .,:;!ilI1tfLCG08@MW#%&";
+
+        const columns = 120;
+        const zoomDuration = 3000;
+
+        let rows = 60;
+        let startTime = null;
+        let animationStarted = false;
+        let lastFrame = 0;
+
+        function resize() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            rows = Math.max(
+                1,
+                Math.floor(columns * rect.height / rect.width * 0.5)
+            );
+
+            buffer.width = columns;
+            buffer.height = rows;
+        }
+
+        window.addEventListener("resize", resize);
+        resize();
+
+        function render(timestamp) {
+            requestAnimationFrame(render);
+
+            if (!animationStarted || video.readyState < 2) return;
+
+            if (timestamp - lastFrame < 33) return;
+            lastFrame = timestamp;
+
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+
+            if (startTime === null) startTime = timestamp;
+
+            try {
+                bctx.drawImage(video, 0, 0, columns, rows);
+
+                const pixels = bctx.getImageData(
+                    0, 0, columns, rows
+                ).data;
+
+                ctx.clearRect(0, 0, width, height);
+
+                const cellW = width / columns;
+                const cellH = height / rows;
+
+                const progress = Math.min(
+                    (timestamp - startTime) / zoomDuration,
+                    1
+                );
+
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const scale = 0.12 + eased * 0.88;
+
+                ctx.save();
+
+                ctx.translate(width / 2, height / 2);
+                ctx.scale(scale, scale);
+                ctx.translate(-width / 2, -height / 2);
+
+                ctx.fillStyle = "#fff";
+                ctx.font = `bold ${cellH * 0.85}px monospace`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                for (let y = 0; y < rows; y++) {
+                    for (let x = 0; x < columns; x++) {
+                        const i = (y * columns + x) * 4;
+
+                        const brightness =
+                            0.299 * pixels[i] +
+                            0.587 * pixels[i + 1] +
+                            0.114 * pixels[i + 2];
+
+                        const index = Math.floor(
+                            brightness / 255 * (chars.length - 1)
+                        );
+
+                        const character = chars[index];
+
+                        if (character === " ") continue;
+
+                        ctx.fillText(
+                            character,
+                            x * cellW + cellW / 2,
+                            y * cellH + cellH / 2
+                        );
+                    }
+                }
+
+                ctx.restore();
+
+            } catch (error) {
+                message.textContent = "Rendering error: " + error.message;
+            }
+        }
+
+        function startVideo() {
+            video.play().then(() => {
+                message.style.display = "none";
+
+                if (!animationStarted) {
+                    animationStarted = true;
+                    requestAnimationFrame(render);
+                }
+            }).catch(error => {
+                message.style.display = "flex";
+                message.textContent = "VIDEO PLAY ERROR: " + error.message;
+            });
+        }
+
+        video.addEventListener("loadeddata", startVideo);
+
+        video.addEventListener("error", () => {
+            message.style.display = "flex";
+            message.textContent = "VIDEO NOT FOUND - CHECK intro.mp4";
+        });
+
+        if (video.readyState >= 2) {
+            startVideo();
+        }
+
+    </script>
+</body>
+
+</html>
